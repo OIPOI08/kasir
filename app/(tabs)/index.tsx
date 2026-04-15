@@ -1,98 +1,93 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
+import { useEffect, useState } from 'react'
+import { View, FlatList, StyleSheet } from 'react-native'
+import { Text, Card, Button } from 'react-native-paper'
+import { supabase } from '../../lib/supabase'
+import { addToCart } from '../../lib/cartstore'
 
-import { HelloWave } from '@/components/hello-wave';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Link } from 'expo-router';
+export default function Dashboard() {
+  const [products, setProducts] = useState<any[]>([])
 
-export default function HomeScreen() {
+  const getProducts = async () => {
+    const { data } = await supabase.from('products').select('*')
+    setProducts(data || [])
+  }
+
+  useEffect(() => {
+    getProducts()
+  }, [])
+
+  const handleAdd = (item: any) => {
+    // ❌ CEK STOCK
+    if (item.stock <= 0) {
+      alert(`❌ ${item.name} stock habis`)
+      return
+    }
+
+    addToCart(item)
+    alert(`✅ ${item.name} ditambahkan`)
+  }
+
   return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
-      headerImage={
-        <Image
-          source={require('@/assets/images/partial-react-logo.png')}
-          style={styles.reactLogo}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Welcome!</ThemedText>
-        <HelloWave />
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
-        <ThemedText>
-          Edit <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> to see changes.
-          Press{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12',
-            })}
-          </ThemedText>{' '}
-          to open developer tools.
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <Link href="/modal">
-          <Link.Trigger>
-            <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-          </Link.Trigger>
-          <Link.Preview />
-          <Link.Menu>
-            <Link.MenuAction title="Action" icon="cube" onPress={() => alert('Action pressed')} />
-            <Link.MenuAction
-              title="Share"
-              icon="square.and.arrow.up"
-              onPress={() => alert('Share pressed')}
-            />
-            <Link.Menu title="More" icon="ellipsis">
-              <Link.MenuAction
-                title="Delete"
-                icon="trash"
-                destructive
-                onPress={() => alert('Delete pressed')}
-              />
-            </Link.Menu>
-          </Link.Menu>
-        </Link>
+    <View style={styles.container}>
+      <Text style={styles.title}>📦 Daftar Produk</Text>
 
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> to get a fresh{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> directory. This will move the current{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
-      </ThemedView>
-    </ParallaxScrollView>
-  );
+      <FlatList
+        data={products}
+        keyExtractor={(item) => item.id}
+        renderItem={({ item }) => (
+          <Card style={styles.card}>
+            <Card.Content>
+              <Text style={styles.name}>{item.name}</Text>
+              <Text style={styles.price}>Rp {item.price}</Text>
+
+              {/* 🔥 STOCK */}
+              <Text style={{ color: item.stock === 0 ? 'red' : 'black' }}>
+                Stock: {item.stock}
+              </Text>
+            </Card.Content>
+
+            <Card.Actions>
+              <Button
+                mode="contained"
+                onPress={() => handleAdd(item)}
+                disabled={item.stock <= 0} // 🔥 disable kalau habis
+                style={styles.btn}
+              >
+                {item.stock <= 0 ? "Habis" : "+ Tambah"}
+              </Button>
+            </Card.Actions>
+          </Card>
+        )}
+      />
+    </View>
+  )
 }
 
 const styles = StyleSheet.create({
-  titleContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
+  container: {
+    flex: 1,
+    padding: 15,
+    backgroundColor: '#F9FAFB'
   },
-  stepContainer: {
-    gap: 8,
-    marginBottom: 8,
+  title: {
+    fontSize: 22,
+    fontWeight: 'bold',
+    color: '#2563EB',
+    marginBottom: 10
   },
-  reactLogo: {
-    height: 178,
-    width: 290,
-    bottom: 0,
-    left: 0,
-    position: 'absolute',
+  card: {
+    marginBottom: 10,
+    borderRadius: 12,
+    backgroundColor: '#fff'
   },
-});
+  name: {
+    fontSize: 16,
+    fontWeight: 'bold'
+  },
+  price: {
+    color: '#2563EB'
+  },
+  btn: {
+    backgroundColor: '#2563EB'
+  }
+})
